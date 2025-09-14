@@ -1,0 +1,115 @@
+# AWS Configuration
+aws_region     = "us-west-2"
+
+# Option 1: Direct credentials (not recommended for production)
+# aws_access_key = "YOUR_AWS_ACCESS_KEY_HERE"
+# aws_secret_key = "YOUR_AWS_SECRET_KEY_HERE"
+
+# Option 2: Use AWS Secrets Manager and Parameter Store (recommended)
+use_secrets_manager = true
+
+# Secrets Manager secret containing AWS secret key in JSON format:
+# {
+#   "secret_key": "..."
+# }
+aws_credentials_secret_name = "prod/aws/secret-key"
+
+# Store access key in Parameter Store (recommended approach)
+aws_access_key_parameter = "/prod/aws/access-key-id"
+
+# Secret containing PEM file content
+pem_file_secret_name = "prod/ec2/keypair/my-key"
+
+# Region where secrets are stored (optional, defaults to aws_region)
+# secrets_manager_region = "us-east-1"
+
+# EC2 Configuration
+ami_id        = "ami-0c02fb55956c7d316"  # Amazon Linux 2 AMI (update as needed)
+instance_type = "t2.micro"
+key_pair_name = "your-key-pair-name"
+
+# Storage Configuration
+root_volume_size      = 20
+root_volume_type      = "gp3"
+root_volume_encrypted = true
+
+# Network Configuration
+vpc_cidr           = "10.0.0.0/16"
+public_subnet_cidr = "10.0.1.0/24"
+availability_zone  = "us-west-2a"  # Leave empty to use first available AZ
+
+# Security Configuration - Define which ports to open
+allowed_ports = [
+  {
+    port        = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  # Restrict this to your IP for better security
+    description = "SSH access"
+  },
+  {
+    port        = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "HTTP access"
+  },
+  {
+    port        = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "HTTPS access"
+  },
+  {
+    port        = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["10.0.0.0/16"]  # Only allow access from within VPC
+    description = "Application port"
+  }
+]
+
+# Project Configuration
+project_name = "my-terraform-project"
+environment  = "dev"
+
+# Additional tags (optional)
+additional_tags = {
+  Owner       = "DevOps Team"
+  Department  = "Engineering"
+  CostCenter  = "12345"
+}
+
+# IAM Configuration (optional)
+create_iam_role = true
+iam_role_name   = "my-ec2-role"  # Leave empty to auto-generate name
+
+# Attach AWS managed policies to the role
+iam_policies = [
+  "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy",
+  "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+]
+
+# Custom IAM policy (optional) - Example: S3 access
+custom_iam_policy = jsonencode({
+  Version = "2012-10-17"
+  Statement = [
+    {
+      Effect = "Allow"
+      Action = [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ]
+      Resource = "arn:aws:s3:::my-bucket/*"
+    },
+    {
+      Effect = "Allow"
+      Action = [
+        "s3:ListBucket"
+      ]
+      Resource = "arn:aws:s3:::my-bucket"
+    }
+  ]
+})
+
+# Alternative: Use existing IAM role instead of creating new one
+# create_iam_role        = false
+# existing_iam_role_name = "my-existing-role"
